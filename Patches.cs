@@ -1,9 +1,12 @@
 ﻿using System;
-using SPT.Reflection.Patching;
+using System.Collections;
+using SPTushonka.Reflection.Patching;
 using EFT.Interactive;
 using HarmonyLib;
 using System.Reflection;
+using BepInEx.Unity.IL2CPP.Utils.Collections;
 using CommonAssets.Scripts.Game.LabyrinthEvent;
+using Il2CppInterop.Runtime.InteropTypes.Arrays;
 
 namespace HazardPatches
 {
@@ -57,13 +60,6 @@ namespace HazardPatches
         public static bool Prefix() => false;
     }
 
-    [PatchTarget(typeof(MineDirectional), nameof(MineDirectional.Awake))]
-    public class MineDirectionalAwakePatch : DisableDamagePatch
-    {
-        [PatchPrefix]
-        public static bool Prefix() => false;
-    }
-
     [PatchTarget(typeof(MineDirectional), nameof(MineDirectional.OnTriggerEnter))]
     public class MineDirectionalTriggerPatch : DisableDamagePatch
     {
@@ -71,15 +67,8 @@ namespace HazardPatches
         public static bool Prefix() => false;
     }
 
-    [PatchTarget(typeof(MineDirectional), nameof(MineDirectional.OnTriggerExit))]
-    public class MineDirectionalTriggerColliderPatch : DisableDamagePatch
-    {
-        [PatchPrefix]
-        public static bool Prefix() => false;
-    }
-
-    [PatchTarget(typeof(MineDirectional), nameof(MineDirectional.GetDamageInfo))]
-    public class MineDirectionalDamagePatch : DisableDamagePatch
+    [PatchTarget(typeof(MineDirectionalColliders), nameof(MineDirectionalColliders.OnTriggerEnter))]
+    public class MineDirectionalCollidersEnterPatch : DisableDamagePatch
     {
         [PatchPrefix]
         public static bool Prefix() => false;
@@ -120,11 +109,20 @@ namespace HazardPatches
         public static bool Prefix() => false;
     }
 
-    [PatchTarget(typeof(SniperImitator), nameof(SniperImitator.method_1))]
+    [PatchTarget(typeof(SniperImitator), nameof(SniperImitator.ShotCoroutine))]
     public class SniperImitatorShootPatch : DisableDamagePatch
     {
         [PatchPrefix]
-        public static bool Prefix() => false;
+        public static bool Prefix(ref Il2CppSystem.Collections.IEnumerator __result)
+        {
+            __result = EmptyShot().WrapToIl2Cpp();
+            return false;
+        }
+
+        private static IEnumerator EmptyShot()
+        {
+            yield break;
+        }
     }
 
     [PatchTarget(typeof(SniperFiringZone), nameof(SniperFiringZone.Shoot))]
@@ -166,7 +164,7 @@ namespace HazardPatches
     public class LabyrinthTrapsPatch : DisableDamagePatch
     {
         [PatchPrefix]
-        public static bool Prefix(TrapSyncable[] traps)
+        public static bool Prefix(Il2CppReferenceArray<TrapSyncable> traps)
         {
             foreach (TrapSyncable trap in traps)
             {
